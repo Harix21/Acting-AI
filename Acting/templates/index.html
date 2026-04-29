@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acting AI - Face Expression Detector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .tab-btn {
+            padding: 12px 25px;
+            border: none;
+            background: none;
+            font-size: 1em;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .tab-btn.active {
+            border-bottom-color: #667eea;
+            color: #667eea;
+        }
+
+        .tab-btn:hover {
+            color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f9f9f9;
+        }
+
+        .upload-area:hover {
+            background: #f0f4ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area.dragover {
+            background: #e8eef8;
+            border-color: #764ba2;
+        }
+
+        .upload-area input {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .upload-text h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .upload-text p {
+            color: #999;
+            font-size: 0.95em;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin-top: 20px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            margin-left: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .results {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .result-image {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .detections {
+            background: #f9f9f9;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .detection-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .detection-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .emotion-badge {
+            font-weight: 600;
+            font-size: 1.1em;
+            color: #667eea;
+        }
+
+        .confidence {
+            background: #667eea;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .message.show {
+            display: block;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .tabs {
+                flex-wrap: wrap;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                margin-left: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎭 Acting AI</h1>
+            <p>Face Expression Detector</p>
+        </div>
+
+        <div class="content">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('upload')">Upload Image</button>
+                <button class="tab-btn" onclick="switchTab('webcam')">Webcam</button>
+                <button class="tab-btn" onclick="switchTab('about')">About</button>
+            </div>
+
+            <!-- Upload Tab -->
+            <div id="upload" class="tab-content active">
+                <div class="message" id="uploadMessage"></div>
+
+                <div class="upload-area" onclick="document.getElementById('imageInput').click();" 
+                     onDragOver="handleDragOver(event)" onDrop="handleDrop(event)">
+                    <input type="file" id="imageInput" accept="image/*" onchange="handleImageUpload(event)">
+                    <div class="upload-icon">📸</div>
+                    <div class="upload-text">
+                        <h3>Click to Upload or Drag & Drop</h3>
+                        <p>JPG, PNG (Max 10MB)</p>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-primary" onclick="uploadImage()">Analyze Image</button>
+                    <button class="btn btn-secondary" onclick="clearUpload()">Clear</button>
+                </div>
+
+                <div class="loading" id="uploadLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px; color: #666;">Analyzing...</p>
+                </div>
+
+                <div class="results" id="uploadResults">
+                    <img id="resultImage" class="result-image" src="" alt="Result">
+                    <div class="detections" id="detectionsContainer"></div>
+                </div>
+            </div>
+
+            <!-- Webcam Tab -->
+            <div id="webcam" class="tab-content">
+                <div class="message" id="webcamMessage"></div>
+
+                <div style="text-align: center;">
+                    <p style="color: #666; margin-bottom: 20px;">Capture from your webcam in real-time</p>
+                    <button class="btn btn-primary" onclick="captureFromWebcam()">Capture & Analyze</button>
+                </div>
+
+                <div class="loading" id="webcamLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px; color: #666;">Accessing webcam...</p>
+                </div>
+
+                <div class="results" id="webcamResults">
+                    <img id="webcamResultImage" class="result-image" src="" alt="Webcam Result">
+                    <div class="detections" id="webcamDetectionsContainer"></div>
+                </div>
+            </div>
+
+            <!-- About Tab -->
+            <div id="about" class="tab-content">
+                <h2 style="color: #333; margin-bottom: 20px;">About This App</h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number">5</div>
+                        <div class="stat-label">Emotions Detected</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">100%</div>
+                        <div class="stat-label">Real-time</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">∞</div>
+                        <div class="stat-label">Faces</div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 30px; line-height: 1.8; color: #666;">
+                    <h3 style="color: #333; margin-bottom: 15px;">Features</h3>
+                    <ul style="margin-left: 20px;">
+                        <li>✓ Real-time face detection</li>
+                        <li>✓ Emotion recognition (Happy, Sad, Angry, Surprised, Neutral)</li>
+                        <li>✓ Confidence scoring</li>
+                        <li>✓ Webcam and image support</li>
+                        <li>✓ Fast and lightweight</li>
+                    </ul>
+
+                    <h3 style="color: #333; margin-bottom: 15px; margin-top: 30px;">Detected Emotions</h3>
+                    <ul style="margin-left: 20px;">
+                        <li>😊 <strong>Happy</strong> - Bright, cheerful expression</li>
+                        <li>😢 <strong>Sad</strong> - Low brightness, somber</li>
+                        <li>😠 <strong>Angry</strong> - High contrast, intense</li>
+                        <li>😲 <strong>Surprised</strong> - High variation</li>
+                        <li>😐 <strong>Neutral</strong> - Balanced features</li>
+                    </ul>
+
+                    <h3 style="color: #333; margin-bottom: 15px; margin-top: 30px;">Tips for Best Results</h3>
+                    <ul style="margin-left: 20px;">
+                        <li>Use good lighting</li>
+                        <li>Position face clearly in frame</li>
+                        <li>Keep camera steady</li>
+                        <li>Ensure face is 30-60cm from camera</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedImageFile = null;
+
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Deactivate all buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+
+            // Activate button
+            event.target.classList.add('active');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.currentTarget.classList.add('dragover');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.currentTarget.classList.remove('dragover');
+
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                document.getElementById('imageInput').files = files;
+                handleImageUpload({ target: document.getElementById('imageInput') });
+            }
+        }
+
+        function handleImageUpload(e) {
+            selectedImageFile = e.target.files[0];
+            if (selectedImageFile) {
+                showMessage('uploadMessage', `Selected: ${selectedImageFile.name}`, 'success');
+            }
+        }
+
+        function uploadImage() {
+            if (!selectedImageFile) {
+                showMessage('uploadMessage', 'Please select an image first', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('image', selectedImageFile);
+
+            showLoading('uploadLoading', true);
+            document.getElementById('uploadResults').classList.remove('show');
+
+            fetch('/api/detect', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                showLoading('uploadLoading', false);
+
+                if (data.success) {
+                    document.getElementById('resultImage').src = 'data:image/jpeg;base64,' + data.image;
+                    displayDetections('detectionsContainer', data.detections, data.count);
+                    document.getElementById('uploadResults').classList.add('show');
+                    showMessage('uploadMessage', `Detected ${data.count} face(s)`, 'success');
+                } else {
+                    showMessage('uploadMessage', data.error || 'Error analyzing image', 'error');
+                }
+            })
+            .catch(error => {
+                showLoading('uploadLoading', false);
+                showMessage('uploadMessage', 'Error: ' + error, 'error');
+            });
+        }
+
+        function captureFromWebcam() {
+            showLoading('webcamLoading', true);
+            document.getElementById('webcamResults').classList.remove('show');
+
+            fetch('/api/webcam', {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                showLoading('webcamLoading', false);
+
+                if (data.success) {
+                    document.getElementById('webcamResultImage').src = 'data:image/jpeg;base64,' + data.image;
+                    displayDetections('webcamDetectionsContainer', data.detections, data.count);
+                    document.getElementById('webcamResults').classList.add('show');
+                    showMessage('webcamMessage', `Detected ${data.count} face(s)`, 'success');
+                } else {
+                    showMessage('webcamMessage', data.error || 'Error capturing from webcam', 'error');
+                }
+            })
+            .catch(error => {
+                showLoading('webcamLoading', false);
+                showMessage('webcamMessage', 'Error: ' + error, 'error');
+            });
+        }
+
+        function displayDetections(containerId, detections, count) {
+            const container = document.getElementById(containerId);
+            
+            if (count === 0) {
+                container.innerHTML = '<p style="color: #999; text-align: center;">No faces detected</p>';
+                return;
+            }
+
+            let html = '<h3 style="color: #333; margin-bottom: 15px;">Detections (' + count + ')</h3>';
+            detections.forEach((detection, index) => {
+                html += `
+                    <div class="detection-item">
+                        <div>
+                            <div class="emotion-badge">Face ${index + 1}: ${detection.emotion}</div>
+                        </div>
+                        <div class="confidence">${(detection.confidence * 100).toFixed(0)}%</div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function showMessage(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `message show ${type}`;
+
+            setTimeout(() => {
+                element.classList.remove('show');
+            }, 5000);
+        }
+
+        function showLoading(elementId, show) {
+            const element = document.getElementById(elementId);
+            if (show) {
+                element.classList.add('show');
+            } else {
+                element.classList.remove('show');
+            }
+        }
+
+        function clearUpload() {
+            selectedImageFile = null;
+            document.getElementById('imageInput').value = '';
+            document.getElementById('uploadResults').classList.remove('show');
+            showMessage('uploadMessage', 'Cleared', 'success');
+        }
+    </script>
+</body>
+</html>

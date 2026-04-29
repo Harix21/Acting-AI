@@ -1,0 +1,33 @@
+{
+  "detector_settings": {
+    "model_selection": 0,
+    "min_detection_confidence": 0.5,
+    "face_size_threshold": 10
+  },
+  "processing_settings": {
+    "frame_skip": 1,
+    "max_frame_size": 640,
+    "auto_resize": true
+  },
+  "display_settings": {
+    "show_fps": true,
+    "show_confidence": true,
+    "box_thickness": 2,
+    "text_size": 0.8
+  },
+  "analytics_settings": {
+    "track_history": true,
+    "save_statistics": true,
+    "enable_timeline": true
+  },
+  "model_paths": {
+    "emotion_model": "emotion_model.h5",
+    "backup_model": null
+  },
+  "output_settings": {
+    "video_codec": "mp4v",
+    "video_quality": 50,
+    "image_format": "jpg",
+    "save_confidence": true
+  }
+}
